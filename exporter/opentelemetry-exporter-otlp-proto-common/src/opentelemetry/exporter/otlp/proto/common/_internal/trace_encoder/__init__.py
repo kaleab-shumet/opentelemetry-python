@@ -105,9 +105,20 @@ def _encode_resource_spans(
     return pb2_resource_spans
 
 
-def _span_flags(parent_span_context: Optional[SpanContext]) -> int:
-    flags = PB2SpanFlags.SPAN_FLAGS_CONTEXT_HAS_IS_REMOTE_MASK
-    if parent_span_context and parent_span_context.is_remote:
+def _span_flags(span_context: SpanContext) -> int:
+    """
+    Compute the OTLP 32-bit span.flags using the SpanFlags constants.
+    Bits 0 - 7 : trace flags (from span_context.trace_flags)
+    Bit 8      : HAS_IS_REMOTE
+    Bit 9      : IS_REMOTE (if parent is remote)
+    """
+    flags = (
+        int(span_context.trace_flags)
+        & PB2SpanFlags.SPAN_FLAGS_TRACE_FLAGS_MASK
+    )
+    # Always set HAS_IS_REMOTE
+    flags |= PB2SpanFlags.SPAN_FLAGS_CONTEXT_HAS_IS_REMOTE_MASK
+    if span_context.is_remote:
         flags |= PB2SpanFlags.SPAN_FLAGS_CONTEXT_IS_REMOTE_MASK
     return flags
 
